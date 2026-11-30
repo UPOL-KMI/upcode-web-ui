@@ -1,13 +1,53 @@
 name: CI
 
+# Two jobs, in this order on purpose: `audit` asks the registry whether any package in
+# `pnpm-lock.yaml` has a known advisory, and `check` -- which is where `pnpm build` runs -- does
+# not start unless it passes. Same shape as the deploy repository's CI (`upcode-deploy`), which
+# audits what this repository ships in its image; this one owns the lockfile, so it audits all of
+# it, development tooling included.
+
 on:
   push:
     branches: [main]
   pull_request:
+  # An advisory is published against a version that has not changed, so a lockfile that was clean
+  # yesterday can be vulnerable today with nobody having pushed anything. Once a night, audit only.
+  schedule:
+    - cron: "47 3 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  check:
+  audit:
+    name: Audit dependencies
     runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+      - run: corepack enable
+
+      # Reads the lockfile and nothing else, so there is no install before it. No `--prod` and no
+      # `--audit-level`: every dependency, and an advisory of any severity fails. An exception is a
+      # decision, not a default -- it goes into pnpm's own ignore list in `pnpm-workspace.yaml`
+      # with the advisory id, the reason and a date to look again (DEC-169).
+      - run: pnpm audit
+
+  check:
+    name: Typecheck, lint, format, build, test
+    needs: audit
+    # The nightly run exists to re-read advisories; it has nothing new to build.
+    if: ${{ github.event_name != 'schedule' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
 

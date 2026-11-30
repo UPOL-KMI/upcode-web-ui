@@ -7316,3 +7316,151 @@ solutions it already had. The data-only badge keeps the solution screen's rule -
 set by a person -- while the "Hodnoceno" counts keep the grading queue's, which also counts a
 closed review (DEC-163); the two are deliberately different questions. Points and thresholds
 elsewhere were checked and are right: every other screen showing them reads the reader's own row.
+
+### 2026-11-30 — production dependencies brought to patched releases (F-032)
+
+**On a branch, `f-032-security-deps`, as a pull request: merging it is the operator's.**
+`pnpm audit --prod` reported 24 advisories (5 critical, 6 high, 11 moderate, 2 low). After this it
+reports none.
+
+| Package              | Was     | Is     | How                                                                      |
+| -------------------- | ------- | ------ | ------------------------------------------------------------------------ |
+| `next`               | 16.3.1  | 16.4.5 | direct; the lowest release that clears all nineteen of its own           |
+| `eslint-config-next` | 16.3.1  | 16.4.5 | direct, pinned exactly so the lint plugin matches the framework          |
+| `zod`                | 4.4.3   | 4.6.6  | direct                                                                   |
+| `sharp`              | 0.35.3  | 0.35.6 | transitive, re-resolved: `next` 16.4.5 asks for `^0.35.5`                |
+| `source-map-js`      | 1.2.1   | 1.2.4  | transitive, re-resolved inside `postcss`'s and Tailwind's `^1.2.1`       |
+| `katex`              | 0.16.47 | 0.18.4 | transitive, by an override: neither parent has a fixed release (DEC-168) |
+
+`next-intl` 4.13.7 and React 19.2.8 satisfy 16.4.5's peer ranges and stayed. `semver` moved a patch
+with `sharp`. No source file changed.
+
+**Which of the critical and high Next.js advisories this app was exposed to**, from the code and
+from the running stack, not from the labels:
+
+- **Server Actions denial of service (GHSA-p3m5-59mp-jv5r, high) -- exposed.** It needs an App
+  Router app with at least one Server Action; `lib/actions/` has thirty-odd. Whether a crafted
+  request reaches the vulnerable code before the session check was not tried; assume it does. This
+  is the one that made the upgrade urgent.
+- **Image Optimization RCE with AVIF and with SVG (GHSA-2xp9-vwfh-vxw4, GHSA-2464-fhr4-w9xw,
+  critical), and `sharp`'s two (high) -- the endpoint is live, the input is not there.** Nothing
+  imports `next/image`, but `/_next/image` exists in every Next.js server unless
+  `images.unoptimized` is set, and here it answers anyone through the proxy. It will fetch any
+  local path -- `images.localPatterns` is unset -- and the image is glibc Linux, the platform both
+  advisories name. What it lacks is a way to be given an attacker's bytes: no
+  `images.remotePatterns`, and the internal fetch carries no cookie, so every route that returns
+  uploaded files (`app/api/solutions/…/files/…` and the rest) turns it away as it does any
+  request without a session. Tried on the deployed build: a remote URL is refused, `/icon.svg` is
+  refused as SVG, a solution file comes back empty. That margin is one anonymous route serving
+  uploaded bytes wide.
+- **`next/og` ImageResponse RCE (GHSA-vcvr-r3jv-pc5j, critical) -- not exposed.** The one use,
+  `app/apple-icon.tsx`, renders constants and is prerendered at build time.
+- **`use cache` returning typed arrays (GHSA-673q-mjm6-r5xr, critical) -- not exposed.** No
+  `use cache` anywhere, and `cacheComponents` is off (DEF-001).
+- **Windows-hosted RCE (GHSA-p293-qw3h-jr36, critical) -- not exposed.** `node:22-bookworm-slim`.
+- **Image Optimization SSRF (GHSA-cjq9-62q9-8jv4, high) -- not exposed.** It needs an allow-listed
+  remote host; there is none.
+
+Of the rest: `zod`'s (GHSA-mrhx-c7xc-m3w5, memory exhaustion on an unbounded array schema) applies
+wherever an action or a Route Handler validates an array a client sends; `source-map-js`'s is
+build-time only here; KaTeX's needs prototype pollution from somewhere else first. Among the eleven
+moderate ones for `next`, the cache ones need `use cache` or prerendered pages -- the build
+prerenders the not-found page and two icons, nothing else -- and the response-forwarding one (GHSA-pc58-hwjq-p385) names handlers
+that return an upstream response unchanged, which `lib/http/stream-download.ts` does not: it builds
+its own headers around core-api's body.
+
+**Release notes 16.3.2 to 16.4.5, read for what touches this app:** nothing needed a code change.
+`forbidden()`/`unauthorized()` were stabilised and un-stabilised again inside 16.4.0, so
+`experimental.authInterrupts` stays; `cacheComponents`, `partialPrefetching` and
+`experimental.globalNotFound` are accepted as before and the build prints no warning. 16.4.6
+(Route Handler responses compressed automatically, Turbopack fixes for `next dev`) is a bug-fix
+release with no advisory behind it and was left for the next routine bump.
+
+**Checked.** Typecheck, lint, format, build, 474 unit tests. The Docker image builds from the
+frozen lockfile under the image's own pnpm (12.23.0), overrides included, and carries
+`sharp@0.35.6`. Run beside the deployed 16.3.1 on the same core-api: the same status, content type
+and redirect target on the landing page, login, the design-system page, the legacy redirects and
+the session redirect; signed in as the demo teacher, the same pages, the points
+export, and a Server Action (the markdown preview). Eleven e2e specs against both builds gave the
+same outcome test for test but one: 24 pass on the new build and 23 on the old, with every other
+failure common to both -- most are logins as seed accounts this instance does not have (X-008's
+territory). The odd one out, `dashboard.spec.ts:121`, asserts that a heading is absent while the
+section that would carry it is still streaming in, so it passes or fails on timing.
+
+**One visible change, and it is a repair.** With markup and stylesheet both from KaTeX 0.18.4, a
+formula's subscripts and exponents are set at their proper size again; the display formula on the
+design-system page is 44px tall where the deployed build draws it 50px (DEC-168).
+
+**The one behavioural difference found:** `/_next/image` pointed at a local path that redirects
+now answers 500 "internal response is invalid" where 16.3.1 answered 400. Nothing in the app
+requests that URL.
+
+**Found on the way, present before this branch, not touched:**
+
+- `/apple-icon` is redirected by `proxy.ts` to `/en/apple-icon` and from there to the login page,
+  so the icon added on 2026-09-13 is not served to anyone.
+- The markdown preview (G-028) renders KaTeX without its stylesheet on a page that has no other
+  markdown on it: a formula appears twice, once drawn and once as its MathML text. Seen on a shadow
+  assignment's edit form, identically on the deployed build.
+- `images: { unoptimized: true }` in `next.config.ts` would turn `/_next/image` into a 404 and
+  remove the whole class of optimizer advisories for an app that does not use the optimizer.
+- `eslint-config-next` 16.4 declares ESLint 10 support, but `eslint-plugin-react` is still 7.37.5
+  peering at `^9.7` and `typescript-eslint` 8.74.0 still excludes TypeScript 7: F-028 stays blocked.
+
+### 2026-11-30 — an open advisory stops CI, and Dependabot returns (F-033)
+
+**On the same branch and in the same pull request as F-032.** The
+operator asked for vulnerabilities to be checked automatically and the build refused when there is
+one, and for Dependabot to be set up so that new versions arrive as pull requests somebody is told
+about. The deploy repository got the same two things the same day; this follows its shape.
+
+**The gate.** `.github/workflows/ci.yml` has a new first job, `audit`, which runs `pnpm audit` on
+the lockfile -- every dependency, any severity -- and the existing job, now named `check`, `needs`
+it, so typecheck, lint, format, build and test do not start while an advisory is open. A nightly
+`schedule` (03:47 UTC) runs the audit alone, because an advisory is published against versions
+nobody changed. `workflow_dispatch`, a read-only token and a concurrency group came with it.
+Checked here: `pnpm audit` exits 1 on `main`'s lockfile and 0 on this branch's.
+
+**The gate was red on F-032's own tree**, which had cleared production dependencies only. The 20
+advisories left under development tooling are gone, all by re-resolving inside ranges the parents
+already declare:
+
+| Package                 | Was                  | Is                   | Clears                                   |
+| ----------------------- | -------------------- | -------------------- | ---------------------------------------- |
+| `vitest`                | 4.1.10               | 4.1.12               | its own and `@vitest/mocker`'s           |
+| `vite`                  | 8.2.1                | 8.2.6                | six, one high                            |
+| `typescript-eslint`     | 8.67.0               | 8.74.0               | `minimatch` 10 → 11, `brace-expansion` 5 |
+| `@redocly/openapi-core` | 1.34.19              | 1.34.24              | `js-yaml` 4.3.1, which it pins exactly   |
+| `brace-expansion`       | 1.1.18, 2.1.4, 5.0.9 | 1.1.22, 2.1.8, 5.1.0 | three advisories on each line            |
+
+`vite` would not move for `pnpm update --depth Infinity` although `vitest` accepts any 8.x; it was
+added as a direct dependency at 8.2.6 and removed again, which leaves the lockfile on it and
+`package.json` as it was. No override was needed and none was added.
+
+**Dependabot** (`.github/dependabot.yml`, DEC-169): `npm`, `docker` and `github-actions`, Mondays
+at 06:00 Europe/Prague, releases held back seven days, minor and patch updates grouped into one
+pull request per ecosystem, a major on its own, each assigned to the operator. Ignored on purpose:
+`typescript` and `eslint` majors while F-028 is blocked, and the Node.js major of the base image,
+which `Dockerfile`, `.nvmrc` and `engines` have to change together.
+
+**What merging this will do, said beforehand this time** (F-027's lesson): Dependabot runs when
+the file reaches `main`, not on the next Monday. Going by `pnpm outdated` today, the first round is
+one grouped npm pull request of about twenty minor and patch updates -- `next` 16.4.6, `next-intl`
+4.16, React 19.3 among them -- and one each for the majors of `vitest` and `@hookform/resolvers`.
+
+**Checked:** typecheck, lint, format, build, 474 unit tests, and the Docker image from the frozen
+lockfile. **Not checked:** the workflow has not run on GitHub, so the `audit` job, the `needs` edge
+and the schedule are read from the file, not observed.
+
+**Dependabot's security updates were already on.** The repository setting, which is separate from
+this file, opened four pull requests the same day: #17 `zod` 4.6.6, #19 `sharp` 0.35.6 and #20
+`next` 16.4.5, the versions this branch takes, and #18 `vite` 8.4.0, whose check fails where 8.2.6
+here passes. So it reads the lockfile pnpm 11 writes, and this branch supersedes all four.
+
+**`AGENTS.md`, on the operator's yes:** constraint 7 now says the audit runs before the five
+checks, and a short paragraph under the DEC-052 note points at the deploy repository's
+`CHANGELOG.md` and `AGENTS.md` for what to record when a round of this repo is pinned there. A
+pointer, not a copy: the rules live in one place.
+
+**Noticed:** nothing pins pnpm. `corepack enable` with no `packageManager` field gave the image
+pnpm 12.23.0 while this machine runs 11.22.0, and CI gets whatever the runner's corepack carries.
