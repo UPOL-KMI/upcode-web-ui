@@ -18,6 +18,11 @@ here**, not `../ReCOdex`. Docs written before DEC-052 that still say `../ReCOdex
 log entries (`docs/PROGRESS.md`, `docs/BACKLOG.md`) describing what was true when written -- don't
 "fix" those, and don't be confused by them; this note is the current, load-bearing fact.
 
+**When a round of this repo is pinned in the deploy repository** (`repos.lock`, two directories
+up), whatever a deployer would notice gets an entry under `## [Unreleased]` in that repository's
+`CHANGELOG.md`, in the same commit as the pin. The rules for entries, releases and the dependency
+gate are in that repository's `AGENTS.md`; this repo has no tags or changelog of its own.
+
 ---
 
 ## 3. Hard constraints (never violate)
@@ -67,6 +72,10 @@ log entries (`docs/PROGRESS.md`, `docs/BACKLOG.md`) describing what was true whe
    `pnpm format` fixes what `format:check` reports. Run the full five whenever a commit touches
    `messages/` (the catalogue test) or was written by anything other than an editor that formats
    on save.
+
+   **CI runs `pnpm audit` before any of them**, over the whole lockfile, and again every night: an
+   open advisory of any severity stops it before the build (DEC-169). Run it before pushing a
+   change to the dependencies.
 
 8. **No secrets or credentials** in the repo, in fixtures, or in screenshots.
 

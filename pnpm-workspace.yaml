@@ -12,3 +12,10 @@ minimumReleaseAgeExclude:
   - next-intl-swc-plugin-extractor@4.13.7
   - next-intl@4.13.7
   - use-intl@4.13.7
+# `rehype-katex@7.0.1` and `micromark-extension-math@3.1.0` are the newest releases of both and
+# still ask for `katex@^0.16`, which carries GHSA-238p-pmpm-9mq7 (patched in 0.18.2), so there is
+# no parent to upgrade to. Both are pointed at the range this app already depends on directly
+# for its stylesheet. Drop an entry when its package ships a release that accepts katex >=0.18.2.
+overrides:
+  "micromark-extension-math>katex": "^0.18.4"
+  "rehype-katex>katex": "^0.18.4"

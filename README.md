@@ -107,7 +107,10 @@ pnpm test          # vitest, pure logic only
 pnpm test:e2e      # playwright, against your real running backend
 ```
 
-The first four run in CI (`.github/workflows/ci.yml`) and are expected to pass on every commit.
+The first five run in CI (`.github/workflows/ci.yml`) and are expected to pass on every commit.
+CI runs `pnpm audit` before any of them, and again every night: an open advisory against anything
+in `pnpm-lock.yaml`, of any severity, stops it before the build. Run it yourself before pushing a
+change to the dependencies.
 
 **`pnpm test:e2e` is not in CI, and that is deliberate.** It needs a real, reachable `core-api`,
 which a GitHub Actions runner does not have and this repository cannot stand up on its own. It runs

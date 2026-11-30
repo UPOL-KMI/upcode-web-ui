@@ -1,0 +1,103 @@
+# Dependabot opens a pull request when a dependency this repository pins has a newer version.
+#
+# One round a week, Monday morning, so the pull requests arrive together and are read together.
+# Minor and patch updates of one ecosystem come as a single grouped pull request; a major update
+# comes on its own, because it is the one that needs a decision. `cooldown` holds a new release
+# back for a week: most broken or malicious releases are pulled within days of publication.
+# Security updates are a separate GitHub setting, are not subject to the schedule or the cooldown,
+# and arrive as soon as an advisory is published.
+#
+# Every pull request is assigned, which is what makes GitHub notify somebody about it. Same shape
+# as the deploy repository's file (`upcode-deploy`), and deliberately unlike the configuration
+# F-027 once added here: that one had no cooldown and nobody assigned (DEC-169).
+#
+# **What Dependabot cannot see here**, and somebody has to look at by hand:
+#   - the Node.js major: `Dockerfile`, `.nvmrc` and `engines` in `package.json` name it in three
+#     places and have to move together, so a major bump of the base image is ignored below;
+#   - pnpm itself: nothing pins it, so CI and the image take whatever `corepack enable` gives;
+#   - the two transitive KaTeX overrides in `pnpm-workspace.yaml` (DEC-168), which stay until
+#     `rehype-katex` and `micromark-extension-math` accept a patched KaTeX;
+#   - a rebuilt base image under an unchanged tag (`node:22-bookworm-slim` today is not last
+#     month's). `docker build --pull` picks that up; no pull request will.
+
+version: 2
+updates:
+  # Everything in package.json. "npm" is Dependabot's name for the ecosystem; it reads and
+  # rewrites pnpm-lock.yaml.
+  - package-ecosystem: "npm"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Europe/Prague"
+    cooldown:
+      default-days: 7
+    assignees:
+      - "jurja00"
+    commit-message:
+      prefix: "deps"
+    groups:
+      npm-minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      # Both are pinned below their newest major on purpose, and a pull request for either would
+      # stand red until upstream moves: `typescript-eslint` excludes TypeScript 7 and
+      # `eslint-plugin-react` excludes ESLint 10. F-028 in docs/BACKLOG.md tracks it; remove these
+      # two entries when it closes.
+      - dependency-name: "typescript"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "eslint"
+        update-types: ["version-update:semver-major"]
+
+  # The base image of this repository's own image.
+  - package-ecosystem: "docker"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Europe/Prague"
+    cooldown:
+      default-days: 7
+    assignees:
+      - "jurja00"
+    commit-message:
+      prefix: "deps(docker)"
+    groups:
+      docker-minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
+    ignore:
+      # A new Node.js major is a migration, not an update -- see the note at the top.
+      - dependency-name: "node"
+        update-types: ["version-update:semver-major"]
+
+  # The actions the workflow in this directory uses.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+      time: "06:00"
+      timezone: "Europe/Prague"
+    cooldown:
+      default-days: 7
+    assignees:
+      - "jurja00"
+    commit-message:
+      prefix: "deps(ci)"
+    groups:
+      actions-minor-and-patch:
+        patterns:
+          - "*"
+        update-types:
+          - "minor"
+          - "patch"
