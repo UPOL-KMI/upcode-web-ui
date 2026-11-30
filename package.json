@@ -23,7 +23,7 @@
     "generate:route-messages": "tsx scripts/route-messages.ts"
   },
   "dependencies": {
-    "@hookform/resolvers": "^5.9.1",
+    "@hookform/resolvers": "^7.0.8",
     "@shikijs/rehype": "^4.4.3",
     "@swc/helpers": "0.5.23",
     "@tailwindcss/postcss": "4.3.3",
