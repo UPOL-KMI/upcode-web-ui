@@ -10,6 +10,7 @@ import { getAssignmentSolutions } from "./assignment-solutions";
 import { apiPost } from "./client";
 import { apiRead } from "./read";
 import type { GroupStudentStats } from "./groups";
+import { compareNames, surnameFirst, type PersonNameParts } from "@/lib/format/person-name";
 
 /**
  * Who has attempted one assignment, and how far they got (S-013).
@@ -28,6 +29,8 @@ import type { GroupStudentStats } from "./groups";
 export interface AssignmentSolver {
   userId: string;
   fullName: string;
+  /** Surname first, what the class table sorts on (X-034). */
+  sortName: string;
   /** Attempts core-api counts against the limit; `0` for a student who has not submitted. */
   attempts: number;
   gained: number | null;
@@ -107,10 +110,14 @@ export async function getAssignmentSolvers(
   );
   if (userIds.length === 0) return [];
 
-  const people = await apiPost<{ id: string; fullName: string }[]>("/v1/users/list", {
-    ids: userIds,
-  });
+  const people = await apiPost<{ id: string; fullName: string; name?: PersonNameParts }[]>(
+    "/v1/users/list",
+    { ids: userIds },
+  );
   const names = new Map(people.map((person) => [person.id, person.fullName]));
+  const sortNames = new Map(
+    people.map((person) => [person.id, surnameFirst(person.fullName, person.name)]),
+  );
 
   return userIds
     .map((userId) => {
@@ -128,6 +135,7 @@ export async function getAssignmentSolvers(
           return {
             userId,
             fullName: names.get(userId) ?? "",
+            sortName: sortNames.get(userId) ?? "",
             attempts: attemptCount,
             gained: best.gained,
             bonus: best.bonus,
@@ -148,6 +156,7 @@ export async function getAssignmentSolvers(
       return {
         userId,
         fullName: names.get(userId) ?? "",
+        sortName: sortNames.get(userId) ?? "",
         attempts: attemptCount,
         gained: row?.points.gained ?? null,
         bonus: row?.points.bonus ?? null,
@@ -180,7 +189,7 @@ export async function getAssignmentSolvers(
               }),
       };
     })
-    .sort((a, b) => a.fullName.localeCompare(b.fullName));
+    .sort((a, b) => compareNames(a.sortName, b.sortName));
 }
 
 export function summarizeSolvers(

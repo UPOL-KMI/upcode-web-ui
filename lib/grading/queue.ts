@@ -1,3 +1,5 @@
+import { compareNames } from "../format/person-name";
+
 /**
  * The order a teacher grades one assignment in (X-031): who comes before and after the student
  * whose solution is open, and who is the next one nobody has looked at yet.
@@ -33,6 +35,7 @@ interface SolutionForQueue {
   id: string;
   authorId: string;
   authorName: string;
+  authorSortName: string;
   isBest: boolean;
   overridden: number | null;
   bonus: number;
@@ -63,13 +66,16 @@ export function isGradedByPerson(solution: {
 export function gradingEntries(solutions: readonly SolutionForQueue[]): GradingEntry[] {
   return solutions
     .filter((solution) => solution.isBest)
+    .sort(
+      (a, b) =>
+        compareNames(a.authorSortName, b.authorSortName) || a.authorId.localeCompare(b.authorId),
+    )
     .map((solution) => ({
       userId: solution.authorId,
       fullName: solution.authorName,
       solutionId: solution.id,
       graded: isGradedByPerson(solution),
-    }))
-    .sort((a, b) => a.fullName.localeCompare(b.fullName) || a.userId.localeCompare(b.userId));
+    }));
 }
 
 /**
