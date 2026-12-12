@@ -7477,3 +7477,16 @@ Dependabot's #25 and #26 each move one of the two, so each failed the audit on t
 both in one lockfile change, inside the ranges already declared. **Checked:** `pnpm audit` reports
 nothing; typecheck, lint, format, test (474) and build pass. One unit test failed on the first run
 and passed on three reruns; it was not identified.
+
+### 2026-12-12 — students are listed by surname (X-034)
+
+Asked for by the operator, showing the points matrix with Adil Abuzyarov, Adrian Skoupil and Anna …
+one under another. Every server-side list of students sorted `fullName`, and the data table compared
+the strings by code point, so Č sorted after Z. `lib/format/person-name.ts` sorts on surname then
+first name from core-api's name parts, in Czech collation, and every place that ordered students
+uses it: the Students tab, the matrix and its export, an assignment's class table and the grading
+queue built on the same order, the exam roster and the shadow points table. A sortable string column
+uses the same collation. The user directory needed nothing: core-api already orders it by surname.
+
+**Checked:** typecheck, lint, format, unit tests (479 with the new ones); on the local stack the
+Students tab, the matrix and the shadow points table list Bob Classmate before Alice Student.

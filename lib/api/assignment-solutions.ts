@@ -12,6 +12,7 @@ import {
 
 import { apiPost } from "./client";
 import { apiRead } from "./read";
+import { surnameFirst, type PersonNameParts } from "@/lib/format/person-name";
 
 /**
  * Every attempt at one assignment, by everyone (T-003).
@@ -33,6 +34,8 @@ export interface AssignmentSolutionRow {
   createdAt: number;
   authorId: string;
   authorName: string;
+  /** Surname first, what the author column and the grading queue sort on (X-034). */
+  authorSortName: string;
   environment: string;
   gained: number | null;
   bonus: number;
@@ -89,6 +92,7 @@ export interface SolutionListPayload {
 export function solutionRow(
   solution: SolutionListPayload,
   authorName: string,
+  authorSortName: string = authorName,
 ): AssignmentSolutionRow {
   return {
     id: solution.id,
@@ -97,6 +101,7 @@ export function solutionRow(
     createdAt: solution.createdAt,
     authorId: solution.authorId,
     authorName,
+    authorSortName,
     environment: solution.runtimeEnvironmentId,
     gained: solution.actualPoints,
     bonus: solution.bonusPoints,
@@ -139,14 +144,22 @@ export const getAssignmentSolutions = cache(async function getAssignmentSolution
   if (solutions.length === 0) return [];
 
   const authorIds = [...new Set(solutions.map((solution) => solution.authorId))];
-  const people = await apiPost<{ id: string; fullName: string }[]>("/v1/users/list", {
-    ids: authorIds,
-  });
-  const names = new Map(people.map((person) => [person.id, person.fullName]));
+  const people = await apiPost<{ id: string; fullName: string; name?: PersonNameParts }[]>(
+    "/v1/users/list",
+    { ids: authorIds },
+  );
+  const byId = new Map(people.map((person) => [person.id, person]));
 
   return (
     solutions
-      .map((solution) => solutionRow(solution, names.get(solution.authorId) ?? ""))
+      .map((solution) => {
+        const author = byId.get(solution.authorId);
+        return solutionRow(
+          solution,
+          author?.fullName ?? "",
+          author ? surnameFirst(author.fullName, author.name) : "",
+        );
+      })
       // Newest first: a teacher opening this screen is almost always looking at what just came in.
       .sort((a, b) => b.createdAt - a.createdAt)
   );

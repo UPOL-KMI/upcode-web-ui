@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { buttonClasses } from "@/components/button";
+import { compareNames } from "@/lib/format/person-name";
 
 type SortDirection = "asc" | "desc";
 
@@ -210,9 +211,15 @@ function DataTableInner<T>({
     const getValue = column.sortValue ?? ((row: T) => String(column.cell(row, order)));
     const withValues = filtered.map((row) => ({ row, value: getValue(row) }));
     withValues.sort((a, b) => {
-      if (a.value < b.value) return sortDirection === "asc" ? -1 : 1;
-      if (a.value > b.value) return sortDirection === "asc" ? 1 : -1;
-      return 0;
+      const order =
+        typeof a.value === "string" && typeof b.value === "string"
+          ? compareNames(a.value, b.value)
+          : a.value < b.value
+            ? -1
+            : a.value > b.value
+              ? 1
+              : 0;
+      return sortDirection === "asc" ? order : -order;
     });
     return withValues.map(({ row }) => row);
   }, [filtered, sortColumn, sortDirection, columns, order]);

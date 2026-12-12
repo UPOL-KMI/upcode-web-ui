@@ -12,6 +12,7 @@ import {
 import type { ShadowPointsRecord } from "@/lib/api/shadow-assignment";
 import { fromDateTimeLocal, toDateTimeLocal } from "@/lib/format/datetime-local";
 import { DATE_TIME_FORMAT } from "@/lib/format/date-time";
+import { compareNames } from "@/lib/format/person-name";
 import { isOverMax } from "@/lib/status/points-overflow";
 
 import { useRouter } from "@/i18n/navigation";
@@ -40,6 +41,7 @@ import { CheckIcon, CloseIcon, PencilIcon, TrashIcon } from "@/components/icons"
 interface Row {
   studentId: string;
   name: string;
+  sortName: string;
   record: ShadowPointsRecord | null;
 }
 
@@ -66,7 +68,7 @@ export function ShadowPointsTable({
   shadowId: string;
   points: ShadowPointsRecord[];
   /** The group's own students -- the only people core-api will accept here. */
-  students: { id: string; name: string }[];
+  students: { id: string; name: string; sortName: string }[];
   /** What the assignment is worth. core-api accepts more, so this only warns. */
   maxPoints: number;
   can: { create: boolean; update: boolean; remove: boolean };
@@ -87,6 +89,7 @@ export function ShadowPointsTable({
     ...students.map((student) => ({
       studentId: student.id,
       name: student.name,
+      sortName: student.sortName,
       record: byStudent.get(student.id) ?? null,
     })),
     ...points
@@ -94,9 +97,10 @@ export function ShadowPointsTable({
       .map((record) => ({
         studentId: record.awardeeId ?? record.id,
         name: record.awardeeName,
+        sortName: record.awardeeSortName,
         record,
       })),
-  ].sort((a, b) => a.name.localeCompare(b.name));
+  ].sort((a, b) => compareNames(a.sortName, b.sortName));
   const ungraded = rows.filter((row) => row.record === null).map((row) => row.studentId);
   const showActions = can.create || can.update || can.remove;
 

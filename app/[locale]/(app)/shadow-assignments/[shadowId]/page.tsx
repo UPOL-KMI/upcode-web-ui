@@ -178,7 +178,11 @@ export default async function ShadowAssignmentPage({
             <ShadowPointsTable
               shadowId={shadowId}
               points={assignment.points}
-              students={roster.map((student) => ({ id: student.id, name: student.fullName }))}
+              students={roster.map((student) => ({
+                id: student.id,
+                name: student.fullName,
+                sortName: student.sortName,
+              }))}
               maxPoints={assignment.maxPoints}
               can={{
                 create: assignment.can.createPoints === true,
