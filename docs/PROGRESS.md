@@ -7465,6 +7465,19 @@ pointer, not a copy: the rules live in one place.
 **Noticed:** nothing pins pnpm. `corepack enable` with no `packageManager` field gave the image
 pnpm 12.23.0 while this machine runs 11.22.0, and CI gets whatever the runner's corepack carries.
 
+### 2026-12-12 — `cross-spawn` and `minimatch` past their advisories (F-034)
+
+The nightly audit failed on `main`, and with it every open pull request. Four advisories, all in
+development tooling under `eslint` and `typescript-eslint`: three in `cross-spawn` 7.0.6
+(GHSA-ghv9-86vm-4v8m critical, GHSA-m6qr-m48x-3xhh and GHSA-w3gc-668g-rf8f high, every one about
+spawning on Windows, which neither CI nor the image is) and one in `minimatch` 11.0.9
+(GHSA-3924-r96c-gp9w, low). Nothing that ships in the image was affected.
+
+Dependabot's #25 and #26 each move one of the two, so each failed the audit on the other. This moves
+both in one lockfile change, inside the ranges already declared. **Checked:** `pnpm audit` reports
+nothing; typecheck, lint, format, test (474) and build pass. One unit test failed on the first run
+and passed on three reruns; it was not identified.
+
 ### 2026-12-12 — students are listed by surname (X-034)
 
 Asked for by the operator, showing the points matrix with Adil Abuzyarov, Adrian Skoupil and Anna …
