@@ -18,6 +18,7 @@ import type { SolutionListPayload } from "./assignment-solutions";
 import { apiRead, pageRead } from "./read";
 import { getMyGroupStats, type GroupStudentStats } from "./groups";
 import { getMyWork } from "./my-work";
+import { compareNames, surnameFirst, type PersonNameParts } from "@/lib/format/person-name";
 
 /**
  * One group, as its own screen needs it (S-005, S-006, S-007).
@@ -462,6 +463,8 @@ export async function getGroupAssignments(
 export interface GroupStudent {
   id: string;
   fullName: string;
+  /** Surname first, what lists of people are sorted on (X-034). */
+  sortName: string;
   /** Present only where core-api disclosed the person's private data to this reader (G-011). */
   email: string | null;
 }
@@ -483,6 +486,7 @@ const fetchStudentStats = cache(async function fetchStudentStats(
 
 interface StudentPerson {
   fullName: string;
+  sortName: string;
   email: string | null;
 }
 
@@ -496,12 +500,21 @@ const fetchStudentPeople = cache(async function fetchStudentPeople(
   idKey: string,
 ): Promise<Map<string, StudentPerson>> {
   const people = await apiPost<
-    { id: string; fullName: string; privateData?: { email?: string } }[]
+    {
+      id: string;
+      fullName: string;
+      name?: PersonNameParts;
+      privateData?: { email?: string };
+    }[]
   >("/v1/users/list", { ids: idKey.split(",") });
   return new Map(
     people.map((person) => [
       person.id,
-      { fullName: person.fullName, email: person.privateData?.email ?? null },
+      {
+        fullName: person.fullName,
+        sortName: surnameFirst(person.fullName, person.name),
+        email: person.privateData?.email ?? null,
+      },
     ]),
   );
 });
@@ -519,9 +532,10 @@ export async function getGroupStudents(groupId: string): Promise<GroupStudent[]>
     .map((row) => ({
       id: row.userId,
       fullName: people.get(row.userId)?.fullName ?? "",
+      sortName: people.get(row.userId)?.sortName ?? "",
       email: people.get(row.userId)?.email ?? null,
     }))
-    .sort((a, b) => a.fullName.localeCompare(b.fullName));
+    .sort((a, b) => compareNames(a.sortName, b.sortName));
 }
 
 interface ShadowListPayload {
@@ -685,6 +699,7 @@ export async function getGroupStanding(
     .map((row) => ({
       id: row.userId,
       fullName: people.get(row.userId)?.fullName ?? "",
+      sortName: people.get(row.userId)?.sortName ?? "",
       email: people.get(row.userId)?.email ?? null,
       ...studentStanding({
         stats: row,
@@ -695,7 +710,7 @@ export async function getGroupStanding(
         graded: graded ? (graded.get(row.userId) ?? new Set()) : null,
       }),
     }))
-    .sort((a, b) => a.fullName.localeCompare(b.fullName));
+    .sort((a, b) => compareNames(a.sortName, b.sortName));
 }
 
 /**
@@ -840,7 +855,9 @@ export async function getGroupPointsMatrix(groupId: string, locale: string): Pro
         row.shadowAssignments.map((entry) => [entry.id, entry.points.gained]),
       ),
     }))
-    .sort((a, b) => a.fullName.localeCompare(b.fullName, locale));
+    .sort((a, b) =>
+      compareNames(people.get(a.userId)?.sortName ?? "", people.get(b.userId)?.sortName ?? ""),
+    );
 
   return { columns, rows };
 }
@@ -870,6 +887,7 @@ export interface PointsExportColumn {
 
 export interface PointsExportRow {
   fullName: string;
+  sortName: string;
   /** Present only where core-api disclosed the person's private data to this reader. */
   email: string | null;
   gained: number;
@@ -920,7 +938,12 @@ export async function getGroupPointsExport(groupId: string, locale: string): Pro
   if (stats.length === 0) return { groupName, columns, shadowColumns, rows: [] };
 
   const people = await apiPost<
-    { id: string; fullName: string; privateData?: { email?: string } }[]
+    {
+      id: string;
+      fullName: string;
+      name?: PersonNameParts;
+      privateData?: { email?: string };
+    }[]
   >("/v1/users/list", { ids: [...new Set(stats.map((row) => row.userId))] });
   const byId = new Map(people.map((person) => [person.id, person]));
 
@@ -934,9 +957,11 @@ export async function getGroupPointsExport(groupId: string, locale: string): Pro
         attempted: null,
         graded: null,
       });
+      const person = byId.get(row.userId);
       return {
-        fullName: byId.get(row.userId)?.fullName ?? "",
-        email: byId.get(row.userId)?.privateData?.email ?? null,
+        fullName: person?.fullName ?? "",
+        sortName: person ? surnameFirst(person.fullName, person.name) : "",
+        email: person?.privateData?.email ?? null,
         gained: standing.gained,
         total: standing.total,
         cells: Object.fromEntries(
@@ -950,7 +975,7 @@ export async function getGroupPointsExport(groupId: string, locale: string): Pro
         ),
       };
     })
-    .sort((a, b) => a.fullName.localeCompare(b.fullName, locale));
+    .sort((a, b) => compareNames(a.sortName, b.sortName));
 
   return { groupName, columns, shadowColumns, rows };
 }

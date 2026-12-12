@@ -2,6 +2,7 @@ import "server-only";
 
 import { apiPost } from "./client";
 import { apiRead, pageRead } from "./read";
+import { compareNames, surnameFirst, type PersonNameParts } from "@/lib/format/person-name";
 
 /**
  * The people side of an exam (S-008): who is locked in while it runs, and who locked in during one
@@ -25,6 +26,7 @@ export interface ExamStudent {
 interface UserPayload {
   id: string;
   fullName: string;
+  name?: PersonNameParts;
   privateData?: {
     ipLock?: string | null;
     groupLock?: string | null;
@@ -46,15 +48,17 @@ export async function getExamRoster(studentIds: string[], groupId: string): Prom
 
   const people = await pageRead(apiPost<UserPayload[]>("/v1/users/list", { ids: studentIds }));
 
-  return people
+  return [...people]
+    .sort((a, b) =>
+      compareNames(surnameFirst(a.fullName, a.name), surnameFirst(b.fullName, b.name)),
+    )
     .map((person) => ({
       id: person.id,
       fullName: person.fullName,
       locked: person.privateData?.groupLock === groupId,
       ipLock: person.privateData?.ipLock ?? null,
       lastAuthenticationAt: person.privateData?.lastAuthenticationAt ?? null,
-    }))
-    .sort((a, b) => a.fullName.localeCompare(b.fullName));
+    }));
 }
 
 export interface ExamLockRecord {

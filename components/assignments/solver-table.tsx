@@ -43,7 +43,7 @@ export function SolverTable({
       id: "name",
       header: t("columns.name"),
       sortable: true,
-      sortValue: (solver) => solver.fullName,
+      sortValue: (solver) => solver.sortName,
       filterValue: (solver) => solver.fullName,
       cell: (solver) => (
         <Link

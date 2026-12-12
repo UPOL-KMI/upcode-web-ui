@@ -58,7 +58,7 @@ export function SolutionsTable({
           id: "author",
           header: t("columns.author"),
           sortable: true,
-          sortValue: (solution) => solution.authorName,
+          sortValue: (solution) => solution.authorSortName,
           filterValue: (solution) => `${solution.authorName} ${solution.note}`,
           cell: (solution) => (
             <span className="flex flex-col gap-0.5">

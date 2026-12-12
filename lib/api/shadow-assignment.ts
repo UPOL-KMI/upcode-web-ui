@@ -7,6 +7,7 @@ import { localizedName, type LocalizedText } from "@/lib/i18n-text/localized";
 
 import { apiPost } from "./client";
 import { apiRead, pageRead } from "./read";
+import { compareNames, surnameFirst, type PersonNameParts } from "@/lib/format/person-name";
 
 /**
  * A shadow assignment (S-020): work ReCodEx does not evaluate, whose points a teacher awards by
@@ -27,6 +28,8 @@ export interface ShadowPointsRecord {
   note: string;
   awardeeId: string | null;
   awardeeName: string;
+  /** Surname first, what the points table sorts on (X-034). */
+  awardeeSortName: string;
   authorId: string | null;
   authorName: string;
   createdAt: number;
@@ -120,10 +123,17 @@ export const getShadowAssignment = cache(async function getShadowAssignment(
         })
       : Promise.resolve(null),
     peopleIds.length > 0
-      ? pageRead(apiPost<{ id: string; fullName: string }[]>("/v1/users/list", { ids: peopleIds }))
+      ? pageRead(
+          apiPost<{ id: string; fullName: string; name?: PersonNameParts }[]>("/v1/users/list", {
+            ids: peopleIds,
+          }),
+        )
       : Promise.resolve([]),
   ]);
   const names = new Map(people.map((person) => [person.id, person.fullName]));
+  const sortNames = new Map(
+    people.map((person) => [person.id, surnameFirst(person.fullName, person.name)]),
+  );
 
   const points = (assignment.points ?? [])
     .map((record) => ({
@@ -132,12 +142,15 @@ export const getShadowAssignment = cache(async function getShadowAssignment(
       note: record.note ?? "",
       awardeeId: record.awardeeId ?? null,
       awardeeName: record.awardeeId ? (names.get(record.awardeeId) ?? "") : "",
+      awardeeSortName: record.awardeeId ? (sortNames.get(record.awardeeId) ?? "") : "",
       authorId: record.authorId ?? null,
       authorName: record.authorId ? (names.get(record.authorId) ?? "") : "",
       createdAt: record.createdAt,
       awardedAt: record.awardedAt ?? null,
     }))
-    .sort((a, b) => a.awardeeName.localeCompare(b.awardeeName) || a.createdAt - b.createdAt);
+    .sort(
+      (a, b) => compareNames(a.awardeeSortName, b.awardeeSortName) || a.createdAt - b.createdAt,
+    );
 
   return {
     id: assignment.id,

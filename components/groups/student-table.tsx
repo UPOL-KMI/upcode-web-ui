@@ -42,7 +42,7 @@ export function StudentTable({
       id: "name",
       header: t("columns.name"),
       sortable: true,
-      sortValue: (student) => student.fullName,
+      sortValue: (student) => student.sortName,
       filterValue: (student) => student.fullName,
       cell: (student) => (
         <Link

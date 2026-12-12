@@ -7,6 +7,7 @@ function solution(
   overrides: Partial<{
     id: string;
     authorId: string;
+    authorSortName: string;
     isBest: boolean;
     overridden: number | null;
     bonus: number;
@@ -17,6 +18,7 @@ function solution(
     id: overrides.id ?? `s-${authorName}`,
     authorId: overrides.authorId ?? `u-${authorName}`,
     authorName,
+    authorSortName: overrides.authorSortName ?? authorName,
     isBest: overrides.isBest ?? true,
     overridden: overrides.overridden ?? null,
     bonus: overrides.bonus ?? 0,
@@ -46,6 +48,19 @@ describe("gradingEntries", () => {
 
     expect(entries.map((entry) => entry.fullName)).toEqual(["Dvořák", "Novák", "Svoboda"]);
     expect(entries.find((entry) => entry.fullName === "Novák")?.solutionId).toBe("best");
+  });
+
+  it("orders by surname, not by the full name a person reads", () => {
+    const entries = gradingEntries([
+      solution("Adrian Skoupil", { authorSortName: "Skoupil Adrian" }),
+      solution("Anna Bártová", { authorSortName: "Bártová Anna" }),
+      solution("Adil Abuzyarov", { authorSortName: "Abuzyarov Adil" }),
+    ]);
+    expect(entries.map((entry) => entry.fullName)).toEqual([
+      "Adil Abuzyarov",
+      "Anna Bártová",
+      "Adrian Skoupil",
+    ]);
   });
 
   it("leaves out a student with no best solution -- there is nothing to open", () => {
