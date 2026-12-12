@@ -7488,3 +7488,16 @@ decimal point.
 the points tests the fork had left broken (they mocked a sender that the async notification job
 replaced) now run and pass, and the remaining 14 failures are the same ones `upcode` has without
 this change.
+
+### 2026-12-12 — `cross-spawn` and `minimatch` past their advisories (F-034)
+
+The nightly audit failed on `main`, and with it every open pull request. Four advisories, all in
+development tooling under `eslint` and `typescript-eslint`: three in `cross-spawn` 7.0.6
+(GHSA-ghv9-86vm-4v8m critical, GHSA-m6qr-m48x-3xhh and GHSA-w3gc-668g-rf8f high, every one about
+spawning on Windows, which neither CI nor the image is) and one in `minimatch` 11.0.9
+(GHSA-3924-r96c-gp9w, low). Nothing that ships in the image was affected.
+
+Dependabot's #25 and #26 each move one of the two, so each failed the audit on the other. This moves
+both in one lockfile change, inside the ranges already declared. **Checked:** `pnpm audit` reports
+nothing; typecheck, lint, format, test (474) and build pass. One unit test failed on the first run
+and passed on three reruns; it was not identified.
