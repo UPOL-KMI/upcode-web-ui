@@ -8,11 +8,13 @@
  *
  * The leading space is part of it: this always follows a number, never starts a line.
  */
+import { roundPoints } from "@/lib/format/points";
+
 export function BonusPoints({ bonus }: { bonus: number | null | undefined }) {
   if (bonus === null || bonus === undefined || bonus === 0) return null;
   return (
     <span className={bonus > 0 ? "text-success" : "text-destructive"}>
-      {bonus > 0 ? ` +${bonus}` : ` ${bonus}`}
+      {bonus > 0 ? ` +${roundPoints(bonus)}` : ` ${roundPoints(bonus)}`}
     </span>
   );
 }

@@ -12,6 +12,7 @@ import {
 import type { ShadowPointsRecord } from "@/lib/api/shadow-assignment";
 import { fromDateTimeLocal, toDateTimeLocal } from "@/lib/format/datetime-local";
 import { DATE_TIME_FORMAT } from "@/lib/format/date-time";
+import { formatPoints, isValidPoints, parsePointsInput } from "@/lib/format/points";
 import { isOverMax } from "@/lib/status/points-overflow";
 
 import { useRouter } from "@/i18n/navigation";
@@ -52,8 +53,8 @@ interface Draft {
 const nowLocal = () => toDateTimeLocal(Math.floor(Date.now() / 1000));
 
 function parsePoints(value: string): number | null {
-  const parsed = Number(value.trim());
-  return value.trim() !== "" && Number.isInteger(parsed) ? parsed : null;
+  const parsed = parsePointsInput(value);
+  return parsed !== null && isValidPoints(parsed) ? parsed : null;
 }
 
 export function ShadowPointsTable({
@@ -223,7 +224,8 @@ export function ShadowPointsTable({
             <label className="flex flex-col gap-1 text-sm">
               {t("columns.points")}
               <input
-                type="number"
+                type="text"
+                inputMode="decimal"
                 value={bulk.points}
                 onChange={(event) => setBulk({ ...bulk, points: event.target.value })}
                 className={`${input} w-24`}
@@ -329,7 +331,8 @@ export function ShadowPointsTable({
                     {draft ? (
                       <div className="flex flex-col items-end gap-1">
                         <input
-                          type="number"
+                          type="text"
+                          inputMode="decimal"
                           aria-label={t("columns.points")}
                           value={draft.points}
                           onChange={(event) => change(row.studentId, "points", event.target.value)}
@@ -342,7 +345,7 @@ export function ShadowPointsTable({
                         )}
                       </div>
                     ) : row.record ? (
-                      row.record.points
+                      formatPoints(row.record.points)
                     ) : (
                       <span className="text-muted-foreground">{t("notGraded")}</span>
                     )}

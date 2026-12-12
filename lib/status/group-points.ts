@@ -1,3 +1,5 @@
+import { roundPoints } from "../format/points";
+
 /**
  * Splitting a group total back into "points for the work" and "bonus".
  *
@@ -25,6 +27,8 @@ export function splitGroupPoints(stats: GroupPointsInput): {
   bonus: number;
   total: number;
 } {
-  const bonus = stats.assignments.reduce((sum, row) => sum + (row.points.bonus ?? 0), 0);
-  return { gained: stats.points.gained - bonus, bonus, total: stats.points.total };
+  const bonus = roundPoints(
+    stats.assignments.reduce((sum, row) => sum + (row.points.bonus ?? 0), 0),
+  );
+  return { gained: roundPoints(stats.points.gained - bonus), bonus, total: stats.points.total };
 }

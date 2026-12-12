@@ -17,7 +17,11 @@ describe("isOverMax", () => {
 
   it("ignores a half-typed number rather than warning about NaN", () => {
     expect(isOverMax(Number.NaN, 20)).toBe(false);
-    expect(isOverMax(20.5, 20)).toBe(false);
+  });
+
+  it("warns about a fraction over the maximum too, now that fractions are points", () => {
+    expect(isOverMax(20.5, 20)).toBe(true);
+    expect(isOverMax(19.75, 20)).toBe(false);
   });
 
   it("does not fire on a zero-point assignment's zero", () => {
@@ -38,6 +42,10 @@ describe("moveExcessToBonus", () => {
 
   it("adds to a negative bonus rather than replacing it", () => {
     expect(moveExcessToBonus(25, -3, 20)).toEqual({ override: 20, bonus: 2 });
+  });
+
+  it("moves a fractional excess without float noise", () => {
+    expect(moveExcessToBonus(20.3, 0.1, 20)).toEqual({ override: 20, bonus: 0.4 });
   });
 
   it("turns the whole award into bonus on an assignment worth nothing", () => {

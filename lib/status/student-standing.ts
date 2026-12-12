@@ -1,3 +1,5 @@
+import { roundPoints } from "../format/points";
+
 /**
  * Where a student stands in a group **as the student sees it** (X-032, DEC-165).
  *
@@ -97,6 +99,8 @@ export function studentStanding(input: StandingInput): Standing {
     gradable += 1;
     if (row.points.gained !== null) graded += 1;
   }
+
+  gained = roundPoints(gained);
 
   let passesLimit: boolean | null = null;
   if (input.pointsLimit !== null && input.pointsLimit > 0) {
