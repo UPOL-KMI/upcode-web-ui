@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { formatPercent, formatPoints } from "./points";
+import {
+  formatPercent,
+  formatPoints,
+  isValidPoints,
+  parsePointsInput,
+  roundPoints,
+} from "./points";
 
 describe("formatPoints", () => {
   it("renders actual/max when a maximum is known", () => {
@@ -16,6 +22,31 @@ describe("formatPoints", () => {
     // maxPoints === 0 is a real assignment configuration (see lib/status/evaluation.ts), not a
     // missing value -- rendering it as a bare "0" would hide that the assignment is unscored.
     expect(formatPoints(0, 0)).toBe("0/0");
+  });
+});
+
+describe("fractional points", () => {
+  it("shows typed-in fractions and hides float noise", () => {
+    expect(formatPoints(18.75, 20)).toBe("18.75/20");
+    expect(formatPoints(0.1 + 0.2)).toBe("0.3");
+    expect(roundPoints(18.75 + 0.25)).toBe(19);
+  });
+
+  it("parses a decimal comma and refuses what is not a number", () => {
+    expect(parsePointsInput("")).toBeNull();
+    expect(parsePointsInput(" 18,75 ")).toBe(18.75);
+    expect(parsePointsInput("-0.5")).toBe(-0.5);
+    expect(parsePointsInput(".5")).toBe(0.5);
+    expect(parsePointsInput("1e3")).toBeNaN();
+    expect(parsePointsInput("abc")).toBeNaN();
+  });
+
+  it("accepts at most two decimal places", () => {
+    expect(isValidPoints(18.75)).toBe(true);
+    expect(isValidPoints(0.01)).toBe(true);
+    expect(isValidPoints(-3)).toBe(true);
+    expect(isValidPoints(0.125)).toBe(false);
+    expect(isValidPoints(Number.NaN)).toBe(false);
   });
 });
 

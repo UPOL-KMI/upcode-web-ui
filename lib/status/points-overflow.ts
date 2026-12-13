@@ -1,3 +1,5 @@
+import { roundPoints } from "../format/points";
+
 /**
  * Awarding more points than an assignment is worth, and the one-click fix for it.
  *
@@ -10,7 +12,7 @@
  * silently drop the 2. Where the bonus is empty (the ordinary case) the two agree.
  */
 export function isOverMax(override: number | null, maxPoints: number): boolean {
-  return override !== null && Number.isInteger(override) && override > maxPoints;
+  return override !== null && Number.isFinite(override) && override > maxPoints;
 }
 
 export function moveExcessToBonus(
@@ -18,5 +20,5 @@ export function moveExcessToBonus(
   bonus: number,
   maxPoints: number,
 ): { override: number; bonus: number } {
-  return { override: maxPoints, bonus: bonus + (override - maxPoints) };
+  return { override: maxPoints, bonus: roundPoints(bonus + (override - maxPoints)) };
 }

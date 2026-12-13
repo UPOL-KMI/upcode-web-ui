@@ -7,7 +7,7 @@ import {
   type PointsMatrixColumn,
   type PointsMatrixRow,
 } from "@/lib/api/group-detail";
-import { formatPoints } from "@/lib/format/points";
+import { formatPoints, roundPoints } from "@/lib/format/points";
 
 import { Link } from "@/i18n/navigation";
 
@@ -191,12 +191,12 @@ function MatrixCell({
   }
   return (
     <Link href={`/solutions/${cell.bestSolutionId}`} className={link}>
-      {cell.gained ?? 0}
+      {roundPoints(cell.gained ?? 0)}
       {/* The export's notation (`8+2`, `8-1`): the bonus is in the total, so it is in the cell. */}
       {cell.bonus !== 0 && (
         <span className={cell.bonus > 0 ? "text-success" : "text-destructive"}>
           {cell.bonus > 0 ? "+" : ""}
-          {cell.bonus}
+          {roundPoints(cell.bonus)}
         </span>
       )}
     </Link>

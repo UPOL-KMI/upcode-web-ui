@@ -9649,8 +9649,8 @@ export interface operations {
       content: {
         "application/json": {
           /**
-           * @description New amount of bonus points, can be negative number
-           * @example 0
+           * @description New amount of bonus points, can be negative number, at most two decimal places
+           * @example 0.1
            */
           bonusPoints: number;
           /** @description Overrides points assigned to solution by the system */
@@ -12366,8 +12366,8 @@ export interface operations {
            */
           userId: string;
           /**
-           * @description Number of points assigned to the user
-           * @example 0
+           * @description Number of points assigned to the user, at most two decimal places
+           * @example 0.1
            */
           points: number;
           /**
@@ -12407,8 +12407,8 @@ export interface operations {
       content: {
         "application/json": {
           /**
-           * @description Number of points assigned to the user
-           * @example 0
+           * @description Number of points assigned to the user, at most two decimal places
+           * @example 0.1
            */
           points: number;
           /**

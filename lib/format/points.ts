@@ -12,7 +12,36 @@
  * solution itself.
  */
 export function formatPoints(actual: number, max?: number | null): string {
-  return max === null || max === undefined ? String(actual) : `${actual}/${max}`;
+  const shown = String(roundPoints(actual));
+  return max === null || max === undefined ? shown : `${shown}/${max}`;
+}
+
+/**
+ * Points a person types in -- an override, a bonus, a shadow assignment's -- may carry two decimal
+ * places (core-api stores them as `DECIMAL(8,2)`), so a sum of them is rounded back to hundredths
+ * before it is shown: `0.1 + 0.2` is not a number a teacher typed.
+ */
+export function roundPoints(value: number): number {
+  return Math.round(value * 100) / 100;
+}
+
+/** Whether core-api will accept this as typed-in points: finite, at most two decimal places. */
+export function isValidPoints(value: number): boolean {
+  return (
+    Number.isFinite(value) &&
+    Math.abs(value) < 1_000_000 &&
+    Math.abs(value * 100 - Math.round(value * 100)) < 1e-6
+  );
+}
+
+/**
+ * What a points field holds: `null` when empty, `NaN` when it is not a number. A decimal comma is
+ * read as a point, because that is how a Czech teacher writes 18,75.
+ */
+export function parsePointsInput(text: string): number | null {
+  const trimmed = text.trim().replace(",", ".");
+  if (trimmed === "") return null;
+  return /^[+-]?(\d+\.?\d*|\.\d+)$/.test(trimmed) ? Number(trimmed) : Number.NaN;
 }
 
 /**

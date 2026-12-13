@@ -7465,6 +7465,30 @@ pointer, not a copy: the rules live in one place.
 **Noticed:** nothing pins pnpm. `corepack enable` with no `packageManager` field gave the image
 pnpm 12.23.0 while this machine runs 11.22.0, and CI gets whatever the runner's corepack carries.
 
+### 2026-12-11 — points a person types in may be fractional (X-033)
+
+Asked for by the operator: the C# seminar grades its bigger tasks by criteria in quarter points,
+and upolníček rounded the total down because it stored whole numbers only. Other teachers keep
+typing whole numbers, so the change had to be invisible to them.
+
+**core-api** (`upcode-api`, branch `upcode-fractional-points`): `assignment_solution.bonus_points`,
+`assignment_solution.overridden_points` and `shadow_assignment_points.points` become
+`DECIMAL(8,2)` by a migration that converts existing values without loss. `App\Helpers\Points`
+normalizes what the entities answer -- a whole number stays an `int`, so the JSON of a deployment
+where nobody types a fraction is byte for byte what it was -- parses requests (a decimal comma
+too, at most two decimal places, anything finer refused) and sums without float drift. The group
+statistics sum through it; the points e-mails write `18,75` in Czech.
+
+**Here:** the grading bar and the shadow points table read `18,75` and `18.75`, the schemas accept
+two decimal places, sums and matrix cells are rounded to hundredths, and the over-maximum hint
+fires for a fraction too. DEC-170 says why the inputs are text fields and why the display keeps a
+decimal point.
+
+**Checked:** typecheck, lint, format, unit tests (479); core-api's own suite in its image, where
+the points tests the fork had left broken (they mocked a sender that the async notification job
+replaced) now run and pass, and the remaining 14 failures are the same ones `upcode` has without
+this change.
+
 ### 2026-12-12 — `cross-spawn` and `minimatch` past their advisories (F-034)
 
 The nightly audit failed on `main`, and with it every open pull request. Four advisories, all in

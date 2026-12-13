@@ -5,6 +5,7 @@ import { useTranslations } from "next-intl";
 
 import { setReviewClosed } from "@/lib/actions/solution-review";
 import { setSolutionPoints } from "@/lib/actions/solution-verdict";
+import { isValidPoints, parsePointsInput } from "@/lib/format/points";
 import { isOverMax, moveExcessToBonus } from "@/lib/status/points-overflow";
 
 import { useRouter } from "@/i18n/navigation";
@@ -70,9 +71,9 @@ export function GradingPoints({
 
   if (!canSetPoints && !canMarkReviewed) return null;
 
-  const typedOverride = overrideInput.trim() === "" ? null : Number(overrideInput);
-  const typedBonus = bonusInput.trim() === "" ? 0 : Number(bonusInput);
-  const valid = Number.isInteger(typedOverride ?? 0) && Number.isInteger(typedBonus);
+  const typedOverride = parsePointsInput(overrideInput);
+  const typedBonus = parsePointsInput(bonusInput) ?? 0;
+  const valid = isValidPoints(typedOverride ?? 0) && isValidPoints(typedBonus);
   const overMax = valid && isOverMax(typedOverride, maxPoints);
 
   // The verdict card's read-back, word for word.
@@ -158,9 +159,8 @@ export function GradingPoints({
                 </label>
                 <input
                   id={overrideId}
-                  type="number"
-                  step={1}
-                  inputMode="numeric"
+                  type="text"
+                  inputMode="decimal"
                   value={overrideInput}
                   onChange={(event) => setOverrideInput(event.target.value)}
                   placeholder={
@@ -177,9 +177,8 @@ export function GradingPoints({
                 </label>
                 <input
                   id={bonusId}
-                  type="number"
-                  step={1}
-                  inputMode="numeric"
+                  type="text"
+                  inputMode="decimal"
                   value={bonusInput}
                   onChange={(event) => setBonusInput(event.target.value)}
                   className={`${input} w-24`}
