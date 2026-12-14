@@ -9649,7 +9649,7 @@ export interface operations {
       content: {
         "application/json": {
           /**
-           * @description New amount of bonus points, can be negative number, at most two decimal places
+           * @description New amount of bonus points, can be negative number, at most three decimal places
            * @example 0.1
            */
           bonusPoints: number;
@@ -12366,7 +12366,7 @@ export interface operations {
            */
           userId: string;
           /**
-           * @description Number of points assigned to the user, at most two decimal places
+           * @description Number of points assigned to the user, at most three decimal places
            * @example 0.1
            */
           points: number;
@@ -12407,7 +12407,7 @@ export interface operations {
       content: {
         "application/json": {
           /**
-           * @description Number of points assigned to the user, at most two decimal places
+           * @description Number of points assigned to the user, at most three decimal places
            * @example 0.1
            */
           points: number;

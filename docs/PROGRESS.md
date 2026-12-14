@@ -7514,3 +7514,13 @@ uses the same collation. The user directory needed nothing: core-api already ord
 
 **Checked:** typecheck, lint, format, unit tests (479 with the new ones); on the local stack the
 Students tab, the matrix and the shadow points table list Bob Classmate before Alice Student.
+
+### 2026-12-14 — typed-in points take a third decimal place (X-035)
+
+Writing the operator's exact grades after v1.2.0 showed that two decimal places were not enough:
+the written test deducts 0,125 for a missing semicolon, so totals such as 9,625 and 18,125 exist,
+and core-api refused them. core-api now stores the three columns as `DECIMAL(9,3)` and parses three
+places; here `isValidPoints`, `roundPoints`, both Server Action schemas and the OpenAPI snapshot
+follow. DEC-172 records why DEC-170's two places were short.
+
+**Checked:** typecheck, lint, format, unit tests; core-api's suite in its image (828).

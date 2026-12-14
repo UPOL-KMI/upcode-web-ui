@@ -17,20 +17,21 @@ export function formatPoints(actual: number, max?: number | null): string {
 }
 
 /**
- * Points a person types in -- an override, a bonus, a shadow assignment's -- may carry two decimal
- * places (core-api stores them as `DECIMAL(8,2)`), so a sum of them is rounded back to hundredths
- * before it is shown: `0.1 + 0.2` is not a number a teacher typed.
+ * Points a person types in -- an override, a bonus, a shadow assignment's -- may carry three
+ * decimal places (core-api stores them as `DECIMAL(9,3)`; a seminar grades in eighths), so a sum
+ * of them is rounded back to thousandths before it is shown: `0.1 + 0.2` is not a number a teacher
+ * typed.
  */
 export function roundPoints(value: number): number {
-  return Math.round(value * 100) / 100;
+  return Math.round(value * 1000) / 1000;
 }
 
-/** Whether core-api will accept this as typed-in points: finite, at most two decimal places. */
+/** Whether core-api will accept this as typed-in points: finite, at most three decimal places. */
 export function isValidPoints(value: number): boolean {
   return (
     Number.isFinite(value) &&
     Math.abs(value) < 1_000_000 &&
-    Math.abs(value * 100 - Math.round(value * 100)) < 1e-6
+    Math.abs(value * 1000 - Math.round(value * 1000)) < 1e-6
   );
 }
 

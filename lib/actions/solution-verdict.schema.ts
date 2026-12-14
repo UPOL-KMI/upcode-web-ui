@@ -9,7 +9,7 @@ import { isValidPoints } from "../format/points";
  * Both fields are core-api's, and both are nullable for different reasons. `overriddenPoints` is
  * *absent* rather than zero when there is no override -- the solution then scores whatever it
  * scored -- and core-api reads an empty value as "clear the override" and refuses anything that is
- * neither empty nor a number with at most two decimal places. `bonusPoints` is always a number and may be negative: it is a
+ * neither empty nor a number with at most three decimal places. `bonusPoints` is always a number and may be negative: it is a
  * deduction as often as a reward.
  *
  * The maximum is not restated here. The legacy form caps its "full points" shortcut at the

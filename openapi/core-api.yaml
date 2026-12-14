@@ -7399,7 +7399,7 @@ paths:
                 - bonusPoints
               properties:
                 bonusPoints:
-                  description: "New amount of bonus points, can be negative number, at most two decimal places"
+                  description: "New amount of bonus points, can be negative number, at most three decimal places"
                   type: number
                   example: "0.1"
                   nullable: false
@@ -9962,7 +9962,7 @@ paths:
                   example: 10000000-2000-4000-8000-160000000000
                   nullable: false
                 points:
-                  description: "Number of points assigned to the user, at most two decimal places"
+                  description: "Number of points assigned to the user, at most three decimal places"
                   type: number
                   example: "0.1"
                   nullable: false
@@ -10003,7 +10003,7 @@ paths:
                 - note
               properties:
                 points:
-                  description: "Number of points assigned to the user, at most two decimal places"
+                  description: "Number of points assigned to the user, at most three decimal places"
                   type: number
                   example: "0.1"
                   nullable: false

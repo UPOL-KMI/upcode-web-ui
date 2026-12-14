@@ -6,7 +6,7 @@ import { isValidPoints } from "../format/points";
  * Points awarded by hand for a shadow assignment (S-020), shared by the form and the Server Action
  * that re-validates them. Its own module, apart from the `"use server"` file, per D-004's rule.
  *
- * `points` has at most two decimal places and may be negative -- core-api takes it with no floor, and a
+ * `points` has at most three decimal places and may be negative -- core-api takes it with no floor, and a
  * teacher subtracting points for a late presentation is a real use. The **assignment's own
  * `maxPoints` is not enforced here**: core-api does not enforce it either, and a screen that
  * refused what the API accepts would be this app inventing a rule.
