@@ -7533,3 +7533,16 @@ first deadline; `compareAssignments` now does that for both, with names compared
 two deadlines are equal, and the CSV export, built from the same matrix, follows.
 
 **Checked:** typecheck, lint, format, unit tests.
+
+### 2026-12-14 — the sidebar from `lg`, a drawer below, headers by the page's width (X-037)
+
+The operator sent a screenshot of a solution's files at about 780px: the sidebar took 16rem from
+`md`, the header put title and actions side by side because the _window_ was past `sm`, and the
+actions, which could not shrink, squeezed "Solution files" onto two lines and pushed "Download
+archive" off the edge. The sidebar is a column from `lg` now; below it the Menu button opens the
+same navigation as a drawer over the page. `PageShell` decides its header layout with a container
+query on the page's own width, and its actions wrap. DEC-173.
+
+**Checked:** typecheck, lint, format; in the preview at 375, 780 and 1100px a solution's files page
+keeps its title on one line and every action visible; the drawer traps focus, closes on Escape and
+returns focus to Menu, and the page behind it is hidden from assistive technology.

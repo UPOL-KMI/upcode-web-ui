@@ -50,7 +50,7 @@ import { SidebarNav, SkipToContent, type NavSection } from "./sidebar-nav";
  */
 export function AppShell({ children }: { children: React.ReactNode }) {
   return (
-    <div className="flex min-h-screen flex-col md:flex-row">
+    <div className="flex min-h-screen flex-col lg:flex-row">
       {/* First in the tab order, before the sidebar's one link per enrolled and taught group --
           and outside both boundaries below, so it is in the first byte even though the sidebar it
           skips past is not. */}
@@ -83,8 +83,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 /**
  * Holds the sidebar's width while it loads, and nothing else.
  *
- * Only from `md` up, where the real sidebar is a 16rem column and an unreserved one would shift
- * the whole page sideways on arrival. Below `md` the sidebar is a toggle bar and a closed drawer,
+ * Only from `lg` up, where the real sidebar is a 16rem column and an unreserved one would shift
+ * the whole page sideways on arrival. Below `lg` the sidebar is a toggle bar and a closed drawer,
  * so there is no width to reserve and a full-width placeholder would reserve the wrong thing.
  * Decorative, so it is hidden from assistive technology: the region it stands in for announces
  * itself when it arrives, as its own `<nav aria-label>`.
@@ -93,7 +93,7 @@ function SidebarPlaceholder() {
   return (
     <div
       aria-hidden="true"
-      className="hidden shrink-0 border-border bg-card md:block md:w-64 md:border-r"
+      className="hidden shrink-0 border-border bg-card lg:block lg:w-64 lg:border-r"
     />
   );
 }

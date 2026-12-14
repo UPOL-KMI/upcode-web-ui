@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import dynamic from "next/dynamic";
 import { useTranslations } from "next-intl";
+import { Dialog as RadixDialog } from "radix-ui";
 
 import { activeNavHref } from "@/lib/nav/active-href";
 
@@ -102,6 +103,18 @@ export function SidebarNav({ sections }: { sections: NavSection[] }) {
     setPaletteOpen(true);
   };
 
+  // The drawer is hidden from `lg` up, where the sidebar is a column again, but a modal left open
+  // would keep the page inert behind it.
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const wide = window.matchMedia("(min-width: 64rem)");
+    const close = () => {
+      if (wide.matches) setMobileOpen(false);
+    };
+    wide.addEventListener("change", close);
+    return () => wide.removeEventListener("change", close);
+  }, [mobileOpen]);
+
   // Cmd/Ctrl-K has to be listened for here, in the half that is always loaded: `CommandPalette`
   // carries the same listener, but it does not exist until this one pulls its chunk in. It is
   // dropped the moment the palette is mounted -- two listeners would toggle twice and cancel out.
@@ -182,34 +195,48 @@ export function SidebarNav({ sections }: { sections: NavSection[] }) {
       {paletteRequested && <CommandPalette open={paletteOpen} onOpenChange={setPaletteOpen} />}
       {qrUrl !== "" && <PageQrCode url={qrUrl} open={qrOpen} onOpenChange={setQrOpen} />}
 
-      {/* Mobile: a disclosure button and a drawer. Brief §9 requires phone width to work --
-          "students check deadlines on phones" -- and a permanently-visible sidebar would eat most
-          of a phone screen. */}
-      <div className="flex items-center justify-between gap-2 border-b border-border bg-card px-3 py-2 md:hidden">
-        <BrandMark href="/dashboard" compact />
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            aria-expanded={mobileOpen}
-            aria-controls="app-sidebar"
-            onClick={() => setMobileOpen((open) => !open)}
-            className={buttonClasses("outline", "sm")}
-          >
-            {mobileOpen ? t("closeMenu") : t("openMenu")}
-          </button>
-          <PaletteTrigger onOpen={openPalette} className="px-3 py-1.5" />
+      {/* Below `lg`: a bar with a menu button, and the menu as a drawer over the page (X-037).
+          Brief §9 requires phone width to work -- "students check deadlines on phones" -- and up to
+          `lg` a 16rem column left the page too narrow for its tables and header actions. Radix's
+          dialog gives the drawer its focus trap, Escape and outside-click dismissal, and returns
+          focus to the button. */}
+      <RadixDialog.Root open={mobileOpen} onOpenChange={setMobileOpen}>
+        <div className="flex items-center justify-between gap-2 border-b border-border bg-card px-3 py-2 lg:hidden">
+          <BrandMark href="/dashboard" compact />
+          <div className="flex items-center gap-2">
+            <RadixDialog.Trigger className={buttonClasses("outline", "sm")}>
+              {t("openMenu")}
+            </RadixDialog.Trigger>
+            <PaletteTrigger onOpen={openPalette} className="px-3 py-1.5" />
+          </div>
         </div>
-      </div>
+        <RadixDialog.Portal>
+          <RadixDialog.Overlay
+            data-slot="dialog-overlay"
+            className="fixed inset-0 z-50 bg-black/50 data-[state=closed]:animate-overlay-out data-[state=open]:animate-overlay-in lg:hidden"
+          />
+          <RadixDialog.Content
+            id="app-sidebar-drawer"
+            data-slot="drawer"
+            className="fixed inset-y-0 left-0 z-50 flex w-72 max-w-[85vw] flex-col overflow-y-auto border-r border-border bg-card shadow-lg outline-none data-[state=closed]:animate-drawer-out data-[state=open]:animate-drawer-in lg:hidden"
+          >
+            <RadixDialog.Title className="sr-only">{t("primary")}</RadixDialog.Title>
+            <div className="flex items-center justify-between gap-2 px-4 pt-4">
+              <BrandMark href="/dashboard" compact />
+              <RadixDialog.Close className={buttonClasses("outline", "sm")}>
+                {t("closeMenu")}
+              </RadixDialog.Close>
+            </div>
+            {nav}
+          </RadixDialog.Content>
+        </RadixDialog.Portal>
+      </RadixDialog.Root>
 
       <aside
         id="app-sidebar"
-        className={`w-full shrink-0 border-border bg-card md:block md:w-64 md:border-r ${
-          mobileOpen ? "block border-b" : "hidden"
-        }`}
+        className="hidden w-64 shrink-0 border-r border-border bg-card lg:block"
       >
-        {/* Hidden below md, where the copy in the bar above is reachable without opening the
-            drawer this sits inside. */}
-        <div className="hidden flex-col gap-4 px-4 pt-4 md:flex">
+        <div className="flex flex-col gap-4 px-4 pt-4">
           <BrandMark href="/dashboard" />
           <PaletteTrigger onOpen={openPalette} className="w-full px-2 py-1.5 text-left" />
         </div>
