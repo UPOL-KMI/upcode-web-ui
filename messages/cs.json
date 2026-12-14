@@ -3981,6 +3981,11 @@
   "Server": {
     "title": "Server",
     "subtitle": "Backendové služby, na kterých tato instalace stojí.",
+    "version": {
+      "title": "Verze",
+      "explain": "Vydání, ze kterého je tato instalace sestavená.",
+      "unknown": "Toto sestavení ji neuvádí."
+    },
     "broker": {
       "title": "Vyhodnocovací broker",
       "stateRunning": "Běží",

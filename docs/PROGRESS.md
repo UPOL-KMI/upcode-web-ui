@@ -7546,3 +7546,14 @@ query on the page's own width, and its actions wrap. DEC-173.
 **Checked:** typecheck, lint, format; in the preview at 375, 780 and 1100px a solution's files page
 keeps its title on one line and every action visible; the drawer traps focus, closes on Escape and
 returns focus to Menu, and the page behind it is hidden from assistive technology.
+
+### 2026-12-14 — the Server page names the release (X-038)
+
+After v1.2.0 went to production nothing said which release was running: `GET /v1` answered
+`"version": "UNKNOWN"`, because core-api reads `app/.version` and nobody wrote it. The deploy
+repository writes it into the api image now, and the Server page shows it in a Version section,
+read from `GET /v1` (unauthenticated and not in core-api's envelope, so `getApiVersion` fetches it
+directly rather than through `apiGet`).
+
+**Checked:** typecheck, lint, format; in the preview the section renders in both languages, and
+against an api image built without the version it says so instead of printing "UNKNOWN".

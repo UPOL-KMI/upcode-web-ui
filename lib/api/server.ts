@@ -23,6 +23,25 @@ export interface BrokerStats {
   isFrozen: boolean;
 }
 
+/**
+ * The release core-api was built from (X-038), or `null` when it does not know. `GET /v1` is the
+ * one endpoint outside core-api's envelope and needs no session, so it is read directly; the
+ * deployment writes the version into the api image (`UPOLNICEK_VERSION`), and "UNKNOWN" is what
+ * core-api answers when nobody did.
+ */
+export async function getApiVersion(): Promise<string | null> {
+  const apiBase = process.env.API_BASE_INTERNAL;
+  if (!apiBase) return null;
+  try {
+    const response = await fetch(apiBase, { cache: "no-store" });
+    if (!response.ok) return null;
+    const { version } = (await response.json()) as { version?: unknown };
+    return typeof version === "string" && version !== "" && version !== "UNKNOWN" ? version : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function getBrokerStats(): Promise<BrokerStats> {
   const payload = await apiRead<Record<string, string | number | boolean>>("/v1/broker/stats");
   const entries = Object.entries(payload).map(
