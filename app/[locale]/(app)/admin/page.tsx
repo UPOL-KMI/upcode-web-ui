@@ -3,7 +3,12 @@ import { forbidden } from "next/navigation";
 import { getLocale, getTranslations } from "next-intl/server";
 
 import { getCurrentUser } from "@/lib/api/current-user";
-import { ASYNC_JOB_WINDOW_SECONDS, getAsyncJobs, getBrokerStats } from "@/lib/api/server";
+import {
+  ASYNC_JOB_WINDOW_SECONDS,
+  getApiVersion,
+  getAsyncJobs,
+  getBrokerStats,
+} from "@/lib/api/server";
 import { resolveBreadcrumbsForNamespace } from "@/lib/breadcrumbs/manifest";
 
 import { AsyncJobs } from "@/components/admin/async-jobs";
@@ -40,16 +45,25 @@ export default async function ServerManagementPage() {
   const [locale, viewer] = await Promise.all([getLocale(), getCurrentUser()]);
   if (viewer.role !== "superadmin") forbidden();
 
-  const [t, stats, jobs, breadcrumbs] = await Promise.all([
+  const [t, stats, jobs, version, breadcrumbs] = await Promise.all([
     getTranslations("Server"),
     getBrokerStats(),
     getAsyncJobs(),
+    getApiVersion(),
     resolveBreadcrumbsForNamespace("Admin", locale),
   ]);
 
   return (
     <PageShell title={t("title")} subtitle={t("subtitle")} breadcrumbs={breadcrumbs}>
       <div className="flex flex-col gap-10">
+        <section aria-labelledby="server-version">
+          <h2 id="server-version" className="mb-1 text-base font-semibold tracking-tight">
+            {t("version.title")}
+          </h2>
+          <p className="text-sm text-muted-foreground">{t("version.explain")}</p>
+          <p className="mt-2 font-mono text-sm">{version ?? t("version.unknown")}</p>
+        </section>
+
         <section aria-labelledby="server-broker">
           <h2 id="server-broker" className="mb-3 text-base font-semibold tracking-tight">
             {t("broker.title")}

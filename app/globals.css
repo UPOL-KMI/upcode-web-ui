@@ -185,6 +185,21 @@
     }
   }
 
+  /* The narrow-screen menu slides in from the left edge it is anchored to (X-037). */
+  --animate-drawer-in: drawer-in 180ms ease-out;
+  --animate-drawer-out: drawer-out 120ms ease-in;
+
+  @keyframes drawer-in {
+    from {
+      translate: -100% 0;
+    }
+  }
+  @keyframes drawer-out {
+    to {
+      translate: -100% 0;
+    }
+  }
+
   /* Toasts slide in from the right edge they're anchored to (D-007). `translate`, not
      `transform`, for the same reason the dialog keyframes use `scale` -- see the note above. */
   --animate-toast-in: toast-in 180ms ease-out;
@@ -211,6 +226,7 @@
 @media (prefers-reduced-motion: reduce) {
   [data-slot="dialog-overlay"],
   [data-slot="dialog-content"],
+  [data-slot="drawer"],
   [data-slot="toast"] {
     animation: none !important;
   }

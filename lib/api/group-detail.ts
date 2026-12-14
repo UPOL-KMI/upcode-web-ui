@@ -4,6 +4,7 @@ import { cache } from "react";
 
 import { localizedDescription, localizedName, type LocalizedText } from "@/lib/i18n-text/localized";
 import { isGradedByPerson } from "@/lib/grading/queue";
+import { compareAssignments } from "@/lib/status/assignment-order";
 import { parseExamLockType, type ExamLockType } from "@/lib/status/exam";
 import { isDataOnly } from "@/lib/status/exercise-validation";
 import {
@@ -446,7 +447,7 @@ export async function getGroupAssignments(
           return true;
       }
     })
-    .sort((a, b) => a.firstDeadline - b.firstDeadline || a.name.localeCompare(b.name, locale));
+    .sort((a, b) => compareAssignments(a, b, locale));
 }
 
 /**
@@ -789,21 +790,26 @@ export async function getGroupPointsMatrix(groupId: string, locale: string): Pro
   );
   const items = standingItems(assignments, shadows, Date.now() / 1000);
   const byName = (a: PointsMatrixColumn, b: PointsMatrixColumn) =>
-    a.name.localeCompare(b.name, locale);
+    a.name.localeCompare(b.name, locale, { numeric: true });
 
   const people = await fetchStudentPeople(studentIdKey(stats));
 
   const columns: PointsMatrixColumn[] = [
     ...assignments
       .map((assignment) => ({
+        name: localizedName(assignment.localizedTexts, locale),
+        firstDeadline: assignment.firstDeadline,
+        assignment,
+      }))
+      .sort((a, b) => compareAssignments(a, b, locale))
+      .map(({ name, assignment }) => ({
         id: assignment.id,
         kind: "assignment" as const,
-        name: localizedName(assignment.localizedTexts, locale),
+        name,
         maxPoints: assignment.maxPointsBeforeFirstDeadline,
         isBonus: assignment.isBonus,
         hidden: !items.assignments.get(assignment.id)?.visible,
-      }))
-      .sort(byName),
+      })),
     ...shadows
       .map((shadow) => ({
         id: shadow.id,
@@ -916,16 +922,21 @@ export async function getGroupPointsExport(groupId: string, locale: string): Pro
   const groupName = localizedName(group.localizedTexts, locale);
   const items = standingItems(assignments, shadows, Date.now() / 1000);
   const byName = (a: PointsExportColumn, b: PointsExportColumn) =>
-    a.name.localeCompare(b.name, locale);
+    a.name.localeCompare(b.name, locale, { numeric: true });
 
   const columns = assignments
     .map((assignment) => ({
-      id: assignment.id,
       name: localizedName(assignment.localizedTexts, locale),
+      firstDeadline: assignment.firstDeadline,
+      assignment,
+    }))
+    .sort((a, b) => compareAssignments(a, b, locale))
+    .map(({ name, assignment }) => ({
+      id: assignment.id,
+      name,
       maxPoints: assignment.maxPointsBeforeFirstDeadline,
       hidden: !items.assignments.get(assignment.id)?.visible,
-    }))
-    .sort(byName);
+    }));
   const shadowColumns = shadows
     .map((shadow) => ({
       id: shadow.id,

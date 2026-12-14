@@ -80,12 +80,20 @@ export async function PageShell({
           </nav>
         )}
 
-        <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-          <div>
-            <h1 className="text-2xl font-semibold tracking-tight text-foreground">{title}</h1>
-            {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
+        {/* Laid out by the width the page gets, not the window's (X-037): beside the sidebar the
+            two differ by 16rem, and the actions squeezed the title into a column. */}
+        <div className="@container">
+          <div className="flex flex-col gap-4 @2xl:flex-row @2xl:items-start @2xl:justify-between">
+            <div className="min-w-0 @2xl:flex-1">
+              <h1 className="text-2xl font-semibold tracking-tight text-foreground">{title}</h1>
+              {subtitle && <p className="mt-1 text-sm text-muted-foreground">{subtitle}</p>}
+            </div>
+            {actions && (
+              <div className="flex flex-wrap items-center gap-2 @2xl:max-w-[60%] @2xl:justify-end">
+                {actions}
+              </div>
+            )}
           </div>
-          {actions && <div className="flex shrink-0 flex-wrap items-center gap-2">{actions}</div>}
         </div>
 
         {tabs && <div className="mt-6 border-b border-border">{tabs}</div>}

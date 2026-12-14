@@ -3981,6 +3981,11 @@
   "Server": {
     "title": "Server",
     "subtitle": "The backend services this deployment runs on.",
+    "version": {
+      "title": "Version",
+      "explain": "The release this deployment was built from.",
+      "unknown": "Not recorded in this build."
+    },
     "broker": {
       "title": "Evaluation broker",
       "stateRunning": "Running",

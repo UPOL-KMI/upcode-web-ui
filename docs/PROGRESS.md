@@ -7514,3 +7514,46 @@ uses the same collation. The user directory needed nothing: core-api already ord
 
 **Checked:** typecheck, lint, format, unit tests (479 with the new ones); on the local stack the
 Students tab, the matrix and the shadow points table list Bob Classmate before Alice Student.
+
+### 2026-12-14 — typed-in points take a third decimal place (X-035)
+
+Writing the operator's exact grades after v1.2.0 showed that two decimal places were not enough:
+the written test deducts 0,125 for a missing semicolon, so totals such as 9,625 and 18,125 exist,
+and core-api refused them. core-api now stores the three columns as `DECIMAL(9,3)` and parses three
+places; here `isValidPoints`, `roundPoints`, both Server Action schemas and the OpenAPI snapshot
+follow. DEC-172 records why DEC-170's two places were short.
+
+**Checked:** typecheck, lint, format, unit tests; core-api's suite in its image (828).
+
+### 2026-12-14 — the points matrix in deadline order (X-036)
+
+The operator pointed at the matrix on production: its columns were sorted by name as strings, so
+"Seminář 10" and "Seminář 11" came right after "Seminář 1". The Assignments tab already listed by
+first deadline; `compareAssignments` now does that for both, with names compared numerically where
+two deadlines are equal, and the CSV export, built from the same matrix, follows.
+
+**Checked:** typecheck, lint, format, unit tests.
+
+### 2026-12-14 — the sidebar from `lg`, a drawer below, headers by the page's width (X-037)
+
+The operator sent a screenshot of a solution's files at about 780px: the sidebar took 16rem from
+`md`, the header put title and actions side by side because the _window_ was past `sm`, and the
+actions, which could not shrink, squeezed "Solution files" onto two lines and pushed "Download
+archive" off the edge. The sidebar is a column from `lg` now; below it the Menu button opens the
+same navigation as a drawer over the page. `PageShell` decides its header layout with a container
+query on the page's own width, and its actions wrap. DEC-173.
+
+**Checked:** typecheck, lint, format; in the preview at 375, 780 and 1100px a solution's files page
+keeps its title on one line and every action visible; the drawer traps focus, closes on Escape and
+returns focus to Menu, and the page behind it is hidden from assistive technology.
+
+### 2026-12-14 — the Server page names the release (X-038)
+
+After v1.2.0 went to production nothing said which release was running: `GET /v1` answered
+`"version": "UNKNOWN"`, because core-api reads `app/.version` and nobody wrote it. The deploy
+repository writes it into the api image now, and the Server page shows it in a Version section,
+read from `GET /v1` (unauthenticated and not in core-api's envelope, so `getApiVersion` fetches it
+directly rather than through `apiGet`).
+
+**Checked:** typecheck, lint, format; in the preview the section renders in both languages, and
+against an api image built without the version it says so instead of printing "UNKNOWN".
