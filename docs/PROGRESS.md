@@ -7524,3 +7524,12 @@ places; here `isValidPoints`, `roundPoints`, both Server Action schemas and the 
 follow. DEC-172 records why DEC-170's two places were short.
 
 **Checked:** typecheck, lint, format, unit tests; core-api's suite in its image (828).
+
+### 2026-12-14 — the points matrix in deadline order (X-036)
+
+The operator pointed at the matrix on production: its columns were sorted by name as strings, so
+"Seminář 10" and "Seminář 11" came right after "Seminář 1". The Assignments tab already listed by
+first deadline; `compareAssignments` now does that for both, with names compared numerically where
+two deadlines are equal, and the CSV export, built from the same matrix, follows.
+
+**Checked:** typecheck, lint, format, unit tests.
